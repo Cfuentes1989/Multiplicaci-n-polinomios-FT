@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PoliMult ARCADE 🕹️ Multiplicación de Polinomios</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+
+:root {
+  --bg-deep:    #0d0221;
+  --bg-panel:   #1a0b3d;
+  --magenta:    #ff2e88;
+  --cyan:       #00f0ff;
+  --amarillo:   #ffe600;
+  --verde:      #39ff14;
+  --naranja:    #ff7a00;
+  --violeta:    #b026ff;
+  --texto:      #f1eaff;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'VT323', monospace;
+  background: var(--bg-deep);
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 3px);
+  color: var(--texto);
+  min-height: 100vh;
+  overflow-x: hidden;
+  font-size: 18px;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 20%, rgba(176,38,255,0.18), transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(0,240,255,0.12), transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.pixel { font-family: 'Press Start 2P', monospace; }
+
+.container {
+  position: relative;
+  z-index: 1;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px 16px 50px;
+}
+
+/* ══ INICIO ══ */
+#pantalla-inicio { text-align: center; padding-top: 10px; }
+
+.arcade-cabinet {
+  border: 4px solid var(--cyan);
+  border-radius: 16px 16px 8px 8px;
+  background: linear-gradient(180deg, var(--bg-panel), #0d0221);
+  box-shadow:
+    0 0 0 4px var(--bg-deep),
+    0 0 0 8px var(--magenta),
+    0 0 30px rgba(0,240,255,0.4);
+  padding: 28px 18px 22px;
+  margin-bottom: 26px;
+  position: relative;
+  overflow: hidden;
+}
+
+.scanline-glow {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent 0px, transparent 2px, rgba(0,240,255,0.04) 3px, transparent 4px);
+  pointer-events: none;
+}
+
+.titulo-arcade {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(1.6rem, 7vw, 3rem);
+  color: var(--amarillo);
+  text-shadow:
+    3px 3px 0 var(--magenta),
+    6px 6px 0 rgba(0,0,0,0.5),
+    0 0 20px var(--amarillo);
+  line-height: 1.3;
+  letter-spacing: 1px;
+  position: relative; z-index: 1;
+  animation: parpadeo-titulo 2.5s ease-in-out infinite;
+}
+
+@keyframes parpadeo-titulo {
+  0%, 92%, 100% { opacity: 1; }
+  94% { opacity: 0.7; }
+  96% { opacity: 1; }
+}
+
+.subtitulo-arcade {
+  font-family: 'VT323', monospace;
+  font-size: clamp(1.1rem, 4vw, 1.5rem);
+  color: var(--cyan);
+  letter-spacing: 2px;
+  margin-top: 10px;
+  text-shadow: 0 0 10px var(--cyan);
+  position: relative; z-index: 1;
+}
+
+.insert-coin {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.7rem;
+  color: var(--verde);
+  margin-top: 16px;
+  letter-spacing: 2px;
+  animation: blink-coin 1s steps(1) infinite;
+  position: relative; z-index: 1;
+}
+
+@keyframes blink-coin { 50% { opacity: 0; } }
+
+.mascota-arcade-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin: 22px 0;
+  flex-wrap: wrap;
+}
+
+.robot-mascota {
+  font-size: 80px;
+  animation: float-robot 2s ease-in-out infinite;
+  filter: drop-shadow(0 0 14px var(--violeta));
+}
+
+@keyframes float-robot {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50%      { transform: translateY(-14px) rotate(3deg); }
+}
+
+.dialog-pixel {
+  position: relative;
+  background: var(--bg-panel);
+  border: 3px solid var(--cyan);
+  border-radius: 4px;
+  padding: 12px 16px;
+  max-width: 230px;
+  font-size: 1.05rem;
+  line-height: 1.5;
+  text-align: left;
+  box-shadow: 4px 4px 0 rgba(0,0,0,0.6);
+}
+
+.dialog-pixel::before {
+  content: '';
+  position: absolute;
+  left: -16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0; height: 0;
+  border: 8px solid transparent;
+  border-right-color: var(--cyan);
+}
+
+.stats-arcade {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.stat-pixel {
+  border: 3px solid var(--magenta);
+  border-radius: 6px;
+  background: var(--bg-panel);
+  padding: 14px 8px;
+  box-shadow: 0 0 12px rgba(255,46,136,0.3);
+}
+
+.stat-pixel .sp-icon { font-size: 1.7rem; }
+.stat-pixel .sp-num {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 1.5rem;
+  color: var(--amarillo);
+  margin: 6px 0 2px;
+}
+.stat-pixel .sp-lbl { font-size: 0.85rem; color: var(--cyan); letter-spacing: 1px; }
+
+.niveles-box {
+  border: 3px solid var(--verde);
+  border-radius: 8px;
+  background: var(--bg-panel);
+  padding: 16px 18px;
+  margin-bottom: 26px;
+  text-align: left;
+  box-shadow: 0 0 14px rgba(57,255,20,0.25);
+}
+
+.niveles-box h3 {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 1rem;
+  color: var(--verde);
+  margin-bottom: 12px;
+  text-shadow: 0 0 8px var(--verde);
+}
+
+.nivel-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+.nivel-tag {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.6rem;
+  padding: 5px 9px;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.btn-arcade-start {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 1.3rem;
+  letter-spacing: 2px;
+  color: var(--bg-deep);
+  background: var(--amarillo);
+  border: none;
+  border-radius: 8px;
+  padding: 18px 36px;
+  cursor: pointer;
+  box-shadow:
+    0 6px 0 #b8a700,
+    0 0 24px rgba(255,230,0,0.5);
+  transition: transform 0.1s;
+}
+
+.btn-arcade-start:hover { transform: translateY(-2px); }
+.btn-arcade-start:active { transform: translateY(4px); box-shadow: 0 2px 0 #b8a700; }
+
+/* ══ QUIZ ══ */
+#pantalla-quiz { display: none; }
+
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.hud-barra-wrap { flex: 1; min-width: 170px; }
+
+.hud-label {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.65rem;
+  color: var(--cyan);
+  margin-bottom: 6px;
+  letter-spacing: 1px;
+}
+
+.hud-barra-outer {
+  height: 16px;
+  border: 2px solid var(--cyan);
+  border-radius: 3px;
+  background: var(--bg-panel);
+  overflow: hidden;
+  box-shadow: 0 0 10px rgba(0,240,255,0.4);
+}
+
+.hud-barra-inner {
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--magenta) 0px, var(--magenta) 6px, var(--violeta) 6px, var(--violeta) 12px);
+  transition: width 0.5s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+.score-pixel {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 1rem;
+  background: var(--bg-panel);
+  border: 2px solid var(--amarillo);
+  border-radius: 6px;
+  padding: 8px 14px;
+  color: var(--amarillo);
+  box-shadow: 0 0 12px rgba(255,230,0,0.4);
+  white-space: nowrap;
+}
+
+.mascota-hud {
+  font-size: 2.3rem;
+  animation: float-robot 1.5s ease-in-out infinite;
+}
+
+.pantalla-pregunta {
+  border: 3px solid var(--violeta);
+  border-radius: 10px;
+  background: var(--bg-panel);
+  box-shadow: 0 0 24px rgba(176,38,255,0.4), inset 0 0 30px rgba(0,0,0,0.4);
+  margin-bottom: 18px;
+  overflow: hidden;
+  position: relative;
+}
+
+.pantalla-pregunta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent 0px, transparent 2px, rgba(0,0,0,0.15) 3px);
+  pointer-events: none;
+}
+
+.pp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: 2px solid var(--violeta);
+}
+
+.nivel-badge {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.65rem;
+  padding: 5px 12px;
+  border-radius: 4px;
+}
+
+.qnum-badge {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.65rem;
+  color: #8a7fb0;
+}
+
+.pp-body { padding: 18px 18px 16px; position: relative; z-index: 1; }
+
+.texto-pregunta {
+  font-size: 1.18rem;
+  line-height: 1.55;
+  color: var(--texto);
+}
+
+.expr-arcade {
+  display: block;
+  margin: 14px 0 4px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(0.85rem, 2.6vw, 1.1rem);
+  letter-spacing: 1px;
+  background: var(--bg-deep);
+  border: 2px dashed var(--cyan);
+  border-radius: 6px;
+  padding: 14px 16px;
+  color: var(--cyan);
+  line-height: 2;
+  text-shadow: 0 0 8px rgba(0,240,255,0.5);
+  white-space: pre-wrap;
+}
+
+.opciones-arcade {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+@media (max-width: 480px) { .opciones-arcade { grid-template-columns: 1fr; } }
+
+.op-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 2px solid var(--cyan);
+  border-radius: 8px;
+  padding: 13px 13px;
+  background: var(--bg-panel);
+  cursor: pointer;
+  font-family: 'VT323', monospace;
+  font-size: 1.05rem;
+  text-align: left;
+  line-height: 1.4;
+  color: var(--texto);
+  box-shadow: 0 0 8px rgba(0,240,255,0.2);
+  transition: all 0.15s;
+}
+
+.op-btn:not(:disabled):hover {
+  background: #241552;
+  box-shadow: 0 0 16px rgba(0,240,255,0.6);
+  transform: translateY(-2px);
+}
+.op-btn:not(:disabled):active { transform: translateY(1px); }
+
+.op-letra {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 1rem;
+  width: 32px; height: 32px;
+  border: 2px solid var(--cyan);
+  border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  background: var(--bg-deep);
+  color: var(--cyan);
+}
+
+.op-btn.correcta {
+  border-color: var(--verde);
+  background: rgba(57,255,20,0.12);
+  box-shadow: 0 0 20px rgba(57,255,20,0.5);
+}
+.op-btn.correcta .op-letra { background: var(--verde); color: var(--bg-deep); border-color: var(--verde); }
+
+.op-btn.incorrecta {
+  border-color: var(--magenta);
+  background: rgba(255,46,136,0.12);
+  box-shadow: 0 0 20px rgba(255,46,136,0.5);
+  animation: glitch-shake 0.4s ease;
+}
+.op-btn.incorrecta .op-letra { background: var(--magenta); color: var(--bg-deep); border-color: var(--magenta); }
+
+@keyframes glitch-shake {
+  0%,100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.feedback-arcade {
+  display: none;
+  border: 3px solid var(--verde);
+  border-radius: 10px;
+  margin-bottom: 16px;
+  overflow: hidden;
+  box-shadow: 0 0 22px rgba(57,255,20,0.4);
+  animation: level-up 0.35s cubic-bezier(0.34,1.56,0.64,1);
+}
+.feedback-arcade.fb-mal { border-color: var(--magenta); box-shadow: 0 0 22px rgba(255,46,136,0.4); }
+
+@keyframes level-up {
+  from { transform: scale(0.85); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+
+.feedback-arcade.visible { display: block; }
+
+.fb-head {
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(57,255,20,0.15);
+}
+.fb-mal .fb-head { background: rgba(255,46,136,0.15); }
+
+.fb-titulo-arcade {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 1rem;
+  color: var(--verde);
+}
+.fb-mal .fb-titulo-arcade { color: var(--magenta); }
+
+.fb-cuerpo {
+  padding: 14px 16px;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  background: var(--bg-panel);
+}
+
+.btn-siguiente-arcade {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.95rem;
+  letter-spacing: 1px;
+  color: var(--bg-deep);
+  background: var(--cyan);
+  border: none;
+  border-radius: 8px;
+  padding: 14px 30px;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #007a85, 0 0 18px rgba(0,240,255,0.5);
+  transition: transform 0.1s;
+  display: none;
+  width: 100%;
+  margin-top: 4px;
+}
+.btn-siguiente-arcade:hover { transform: translateY(-2px); }
+.btn-siguiente-arcade:active { transform: translateY(3px); box-shadow: 0 2px 0 #007a85; }
+
+.punto-fly-arcade {
+  position: fixed;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 1.1rem;
+  color: var(--verde);
+  text-shadow: 0 0 10px var(--verde);
+  pointer-events: none;
+  z-index: 9999;
+  animation: vuela-arcade 1.1s ease-out forwards;
+}
+@keyframes vuela-arcade {
+  0%   { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(-90px) scale(1.3); opacity: 0; }
+}
+
+/* ══ RESULTADO ══ */
+#pantalla-resultado { display: none; text-align: center; padding-top: 10px; }
+
+.gameover-box {
+  border: 4px solid var(--magenta);
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--bg-panel), #0d0221);
+  box-shadow: 0 0 0 4px var(--bg-deep), 0 0 0 8px var(--cyan), 0 0 40px rgba(255,46,136,0.4);
+  padding: 30px 18px 24px;
+  margin-bottom: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.res-emoji-arcade { font-size: 80px; display: block; animation: float-robot 1.4s ease-in-out infinite; }
+
+.res-titulo-arcade {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(1.3rem, 6vw, 2.2rem);
+  color: var(--amarillo);
+  text-shadow: 3px 3px 0 var(--magenta), 0 0 20px var(--amarillo);
+  line-height: 1.4;
+  margin: 14px 0 10px;
+}
+
+.res-score-grande {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(2.8rem, 11vw, 4.5rem);
+  color: var(--cyan);
+  text-shadow: 0 0 24px var(--cyan), 3px 3px 0 rgba(0,0,0,0.5);
+  line-height: 1;
+}
+
+.res-score-label {
+  font-size: 1rem;
+  color: var(--texto);
+  margin-bottom: 10px;
+  letter-spacing: 1px;
+}
+
+.estrellas-arcade { font-size: 2rem; letter-spacing: 6px; margin: 10px 0; }
+
+.res-msg-arcade {
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: var(--texto);
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.stats-finales {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 22px 0 28px;
+}
+
+.stat-final-pixel {
+  border: 2px solid var(--violeta);
+  border-radius: 8px;
+  background: var(--bg-panel);
+  padding: 14px 8px;
+  box-shadow: 0 0 14px rgba(176,38,255,0.3);
+}
+
+.sf-num { font-family: 'Press Start 2P', monospace; font-size: 1.6rem; line-height: 1; }
+.sf-lbl { font-size: 0.78rem; color: var(--cyan); margin-top: 6px; letter-spacing: 1px; }
+
+.btn-replay {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 1.1rem;
+  letter-spacing: 1px;
+  color: var(--bg-deep);
+  background: var(--verde);
+  border: none;
+  border-radius: 8px;
+  padding: 18px 36px;
+  cursor: pointer;
+  box-shadow: 0 6px 0 #1c8c0a, 0 0 24px rgba(57,255,20,0.5);
+  transition: transform 0.1s;
+}
+.btn-replay:hover { transform: translateY(-2px); }
+.btn-replay:active { transform: translateY(4px); box-shadow: 0 2px 0 #1c8c0a; }
+
+.pixel-confetti {
+  position: fixed;
+  width: 10px; height: 10px;
+  pointer-events: none;
+  z-index: 9999;
+  animation: pixel-fall linear forwards;
+}
+@keyframes pixel-fall {
+  from { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  to   { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<!-- ═══ INICIO ═══ -->
+<div id="pantalla-inicio">
+  <div class="arcade-cabinet">
+    <div class="scanline-glow"></div>
+    <div class="titulo-arcade">POLIMULT<br>ARCADE</div>
+    <div class="subtitulo-arcade">// Multiplicación de Polinomios I //</div>
+    <div class="insert-coin">▸ PRESIONA JUGAR PARA EMPEZAR ◂</div>
+  </div>
+
+  <div class="mascota-arcade-row">
+    <span class="robot-mascota">🤖</span>
+    <div class="dialog-pixel">
+      ¡Activa mi <strong style="color:var(--magenta)">CIRCUITO FOIL</strong> y domina los productos notables! BEEP BOOP 🔧
+    </div>
+  </div>
+
+  <div class="stats-arcade">
+    <div class="stat-pixel"><div class="sp-icon">❓</div><div class="sp-num">20</div><div class="sp-lbl">RONDAS</div></div>
+    <div class="stat-pixel"><div class="sp-icon">⭐</div><div class="sp-num">10</div><div class="sp-lbl">PTS/ACIERTO</div></div>
+    <div class="stat-pixel"><div class="sp-icon">🎮</div><div class="sp-num">4</div><div class="sp-lbl">NIVELES</div></div>
+  </div>
+
+  <div class="niveles-box">
+    <h3>► NIVELES DEL JUEGO</h3>
+    <div class="nivel-item">
+      <span class="nivel-tag" style="background:#ffe60022; color:var(--amarillo); border:2px solid var(--amarillo);">LV.1</span>
+      Monomio × Polinomio (distributiva)
+    </div>
+    <div class="nivel-item">
+      <span class="nivel-tag" style="background:#00f0ff22; color:var(--cyan); border:2px solid var(--cyan);">LV.2</span>
+      Binomio × Binomio (método FOIL)
+    </div>
+    <div class="nivel-item">
+      <span class="nivel-tag" style="background:#ff2e8822; color:var(--magenta); border:2px solid var(--magenta);">LV.3</span>
+      Productos notables (cuadrado y diferencia)
+    </div>
+    <div class="nivel-item">
+      <span class="nivel-tag" style="background:#39ff1422; color:var(--verde); border:2px solid var(--verde);">LV.4</span>
+      Verificación sustituyendo valores
+    </div>
+  </div>
+
+  <button class="btn-arcade-start" onclick="iniciarQuiz()">▶ JUGAR</button>
+</div>
+
+<!-- ═══ QUIZ ═══ -->
+<div id="pantalla-quiz">
+  <div class="hud">
+    <div class="hud-barra-wrap">
+      <div class="hud-label" id="hud-prog">RONDA 1/20</div>
+      <div class="hud-barra-outer"><div class="hud-barra-inner" id="barra" style="width:5%"></div></div>
+    </div>
+    <div class="score-pixel">★ <span id="pts-display">0</span></div>
+    <div class="mascota-hud" id="mascota-hud">🤖</div>
+  </div>
+
+  <div class="pantalla-pregunta">
+    <div class="pp-header">
+      <span class="nivel-badge" id="nivel-badge">NIVEL</span>
+      <span class="qnum-badge" id="qnum-badge">#1/20</span>
+    </div>
+    <div class="pp-body">
+      <div class="texto-pregunta" id="texto-pregunta">Cargando...</div>
+      <span class="expr-arcade" id="expr-arcade" style="display:none"></span>
+    </div>
+  </div>
+
+  <div class="opciones-arcade" id="opciones-arcade"></div>
+
+  <div class="feedback-arcade" id="feedback-arcade">
+    <div class="fb-head" id="fb-head">
+      <span id="fb-icon-arcade" style="font-size:1.3rem;"></span>
+      <span class="fb-titulo-arcade" id="fb-titulo-arcade"></span>
+    </div>
+    <div class="fb-cuerpo" id="fb-cuerpo"></div>
+  </div>
+
+  <button class="btn-siguiente-arcade" id="btn-sig-arcade" onclick="siguientePregunta()">SIGUIENTE ▶</button>
+</div>
+
+<!-- ═══ RESULTADO ═══ -->
+<div id="pantalla-resultado">
+  <div class="gameover-box">
+    <span class="res-emoji-arcade" id="res-emoji-arcade">🏆</span>
+    <div class="res-titulo-arcade" id="res-titulo-arcade">GAME<br>CLEAR!</div>
+    <div class="res-score-grande" id="res-score">0</div>
+    <div class="res-score-label">HIGH SCORE</div>
+    <div class="estrellas-arcade" id="res-estrellas-arcade">⭐⭐⭐</div>
+    <p class="res-msg-arcade" id="res-msg-arcade">Mensaje</p>
+  </div>
+
+  <div class="stats-finales">
+    <div class="stat-final-pixel"><div class="sf-num" style="color:var(--verde)" id="sf-ok">0</div><div class="sf-lbl">ACIERTOS</div></div>
+    <div class="stat-final-pixel"><div class="sf-num" style="color:var(--magenta)" id="sf-mal">0</div><div class="sf-lbl">FALLOS</div></div>
+    <div class="stat-final-pixel"><div class="sf-num" style="color:var(--cyan)" id="sf-pct">0%</div><div class="sf-lbl">PRECISIÓN</div></div>
+  </div>
+
+  <button class="btn-replay" onclick="reiniciar()">↻ CONTINUAR</button>
+</div>
+
+</div><!-- /container -->
+
+<script>
+const LETRAS = ['A','B','C','D'];
+
+const NIVELES = {
+  N1: { label:'LV.1 DISTRIBUTIVA', bg:'rgba(255,230,0,0.15)', border:'#ffe600', color:'#ffe600' },
+  N2: { label:'LV.2 FOIL',         bg:'rgba(0,240,255,0.15)', border:'#00f0ff', color:'#00f0ff' },
+  N3: { label:'LV.3 NOTABLES',     bg:'rgba(255,46,136,0.15)', border:'#ff2e88', color:'#ff2e88' },
+  N4: { label:'LV.4 VERIFICACIÓN', bg:'rgba(57,255,20,0.15)', border:'#39ff14', color:'#39ff14' },
+};
+
+const PREGUNTAS = [
+  { niv:'N1', q:'Aplica la propiedad distributiva:', expr:'3x(2x² − 5x + 4) = ?',
+    ops:['6x³ − 15x² + 12x','6x³ − 15x + 12x','5x² − 8x + 4','6x³ + 15x² + 12x'], ok:0,
+    exp:'Multiplicamos 3x por cada término: 3x·2x²=6x³, 3x·(−5x)=−15x², 3x·4=12x. Resultado: 6x³ − 15x² + 12x. ¡La propiedad distributiva multiplica el monomio por TODOS los términos!' },
+
+  { niv:'N1', q:'¿Cuál es el resultado de multiplicar?', expr:'−2a²(3a − 4b + 1) = ?',
+    ops:['−6a³ + 8a²b − 2a²','6a³ − 8a²b + 2a²','−6a³ − 8a²b − 2a²','−6a² + 8ab − 2a'], ok:0,
+    exp:'−2a²·3a = −6a³ | −2a²·(−4b) = +8a²b | −2a²·1 = −2a². Resultado: −6a³ + 8a²b − 2a². ¡Cuidado con los signos: negativo por negativo da positivo!' },
+
+  { niv:'N1', q:'Multiplica el monomio por el polinomio:', expr:'5xy(2x − 3y + xy) = ?',
+    ops:['10x²y − 15xy² + 5x²y²','10xy − 15xy + 5xy','7x²y − 8xy² + 6x²y²','10x²y + 15xy² + 5x²y²'], ok:0,
+    exp:'5xy·2x = 10x²y | 5xy·(−3y) = −15xy² | 5xy·xy = 5x²y². Resultado: 10x²y − 15xy² + 5x²y². ¡Recuerda sumar los exponentes de las variables iguales al multiplicar!' },
+
+  { niv:'N1', q:'¿Cuál de estos productos es INCORRECTO?', expr:null,
+    ops:['4x(x+3) = 4x²+12x','−3y(2y−1) = −6y²+3y','2x²(x−5) = 2x³−10x²','x(x²+2x−1) = x³+2x²+x'], ok:3,
+    exp:'x(x²+2x−1) = x³+2x²−x (el último término debe ser −x, no +x, porque x·(−1)=−x). ¡El signo de cada término del polinomio se conserva al distribuir!' },
+
+  { niv:'N2', q:'Usando FOIL, multiplica:', expr:'(x + 3)(x + 5) = ?',
+    ops:['x² + 8x + 15','x² + 15x + 8','x² + 8x + 8','2x² + 15'], ok:0,
+    exp:'FOIL: First (x·x=x²), Outer (x·5=5x), Inner (3·x=3x), Last (3·5=15). Sumamos los términos medios: 5x+3x=8x. Resultado: x² + 8x + 15 ✅' },
+
+  { niv:'N2', q:'Aplica FOIL a:', expr:'(2x − 1)(x + 4) = ?',
+    ops:['2x² + 7x − 4','2x² + 8x − 4','2x² − 7x − 4','2x² + 7x + 4'], ok:0,
+    exp:'First: 2x·x=2x² | Outer: 2x·4=8x | Inner: −1·x=−x | Last: −1·4=−4. Sumamos términos medios: 8x+(−x)=7x. Resultado: 2x² + 7x − 4 ✅' },
+
+  { niv:'N2', q:'¿Qué representa la letra "I" en el método FOIL?', expr:null,
+    ops:['Primeros términos (First)','Términos externos (Outer)','Términos internos (Inner)','Últimos términos (Last)'], ok:2,
+    exp:'FOIL = First, Outer, Inner, Last. La "I" (Inner) representa el producto de los términos INTERNOS de cada binomio, es decir, el segundo término del primer binomio por el primero del segundo.' },
+
+  { niv:'N2', q:'Multiplica usando FOIL:', expr:'(3x − 2)(2x − 5) = ?',
+    ops:['6x² − 19x + 10','6x² − 11x + 10','6x² + 19x + 10','6x² − 19x − 10'], ok:0,
+    exp:'First: 3x·2x=6x² | Outer: 3x·(−5)=−15x | Inner: −2·2x=−4x | Last: −2·(−5)=10. Sumamos: −15x+(−4x)=−19x. Resultado: 6x² − 19x + 10 ✅' },
+
+  { niv:'N2', q:'Al multiplicar (x+6)(x−6) usando FOIL, ¿qué pasa con los términos medios?', expr:'(x + 6)(x − 6) = ?',
+    ops:['Se cancelan entre sí (suman cero)','Se duplican','Se convierten en x²','No existen términos medios'], ok:0,
+    exp:'Outer: x·(−6)=−6x | Inner: 6·x=6x. Al sumarlos: −6x+6x=0, ¡se cancelan! Por eso (x+6)(x−6)=x²−36. Este es el caso especial de DIFERENCIA DE CUADRADOS.' },
+
+  { niv:'N3', q:'Aplica la fórmula del cuadrado de un binomio:', expr:'(x + 7)² = ?',
+    ops:['x² + 14x + 49','x² + 49','x² + 7x + 49','x² + 14x + 14'], ok:0,
+    exp:'(a+b)² = a² + 2ab + b². Aquí: x² + 2(x)(7) + 7² = x² + 14x + 49. ¡El término central es el DOBLE producto de ambos términos!' },
+
+  { niv:'N3', q:'Desarrolla el cuadrado de un binomio:', expr:'(3x − 4)² = ?',
+    ops:['9x² − 24x + 16','9x² − 16','9x² − 12x + 16','9x² + 24x + 16'], ok:0,
+    exp:'(a−b)² = a² − 2ab + b². Aquí: (3x)² − 2(3x)(4) + 4² = 9x² − 24x + 16. ¡Ojo! El término central siempre es negativo cuando el binomio tiene un signo menos.' },
+
+  { niv:'N3', q:'¿Cuál es la fórmula de la DIFERENCIA DE CUADRADOS?', expr:'(a + b)(a − b) = ?',
+    ops:['a² − b²','a² + b²','a² − 2ab + b²','a² + 2ab − b²'], ok:0,
+    exp:'(a+b)(a−b) = a² − b². Es un producto notable: el resultado es la diferencia de los cuadrados de cada término, SIN término medio (porque se cancela, como vimos en FOIL).' },
+
+  { niv:'N3', q:'Aplica la diferencia de cuadrados:', expr:'(5y + 2)(5y − 2) = ?',
+    ops:['25y² − 4','25y² + 4','25y² − 20y − 4','10y² − 4'], ok:0,
+    exp:'(a+b)(a−b)=a²−b² con a=5y, b=2: (5y)² − 2² = 25y² − 4. ¡No hay término medio porque se cancela!' },
+
+  { niv:'N3', q:'Un alumno desarrolla (x+5)² = x²+25. ¿Cuál es su error?', expr:'(x + 5)² = x² + 25  ← ¿Correcto?',
+    ops:['Olvidó el término medio 2(x)(5)=10x; falta sumarlo','El resultado está bien','Debió restar 25 en vez de sumar','Debió multiplicar por 2 todo el resultado'], ok:0,
+    exp:'¡ERROR FRECUENTE! (x+5)² ≠ x²+5². Hay que aplicar (a+b)²=a²+2ab+b². El resultado correcto es x² + 10x + 25. ¡Nunca olvides el término medio (el doble producto)!' },
+
+  { niv:'N3', q:'¿Cuál de estos desarrollos es CORRECTO?', expr:null,
+    ops:['(2x−3)² = 4x²−12x+9','(x+1)(x−1) = x²+1','(a+b)² = a²+b²','(3−y)² = 9−6y−y²'], ok:0,
+    exp:'(2x−3)² = (2x)² − 2(2x)(3) + 3² = 4x² − 12x + 9 ✅. Las otras tienen errores: (x+1)(x−1)=x²−1 (no +1); (a+b)²=a²+2ab+b² (falta 2ab); (3−y)²=9−6y+y² (el último término es +y², no −y²).' },
+
+  { niv:'N4', q:'Para verificar (x+2)(x+3)=x²+5x+6, sustituimos x=1. ¿Qué valor deben dar AMBOS lados?', expr:'(1+2)(1+3) = 1²+5(1)+6',
+    ops:['12 en ambos lados','10 en ambos lados','14 en ambos lados','No es necesario que coincidan'], ok:0,
+    exp:'Lado izquierdo: (1+2)(1+3)=3·4=12. Lado derecho: 1+5+6=12. ¡Ambos dan 12! Si coinciden, la multiplicación está probablemente correcta. Esta es la VERIFICACIÓN por sustitución.' },
+
+  { niv:'N4', q:'Verifica si (x−1)² = x²−2x+1 es correcto sustituyendo x=3.', expr:'(3−1)² = 3²−2(3)+1',
+    ops:['Sí: ambos lados dan 4','No: el lado izquierdo da 4 y el derecho da 6','No: el lado izquierdo da 2 y el derecho da 4','Sí: ambos lados dan 9'], ok:0,
+    exp:'Izquierdo: (3−1)²=2²=4. Derecho: 9−6+1=4. ¡Ambos dan 4! La identidad (x−1)²=x²−2x+1 queda verificada con este valor.' },
+
+  { niv:'N4', q:'Al verificar (2x+1)(x−3)=2x²−5x−3 con x=2, ¿qué significa si los dos lados coinciden?', expr:'(2(2)+1)(2−3)  vs  2(2²)−5(2)−3',
+    ops:['Es evidencia de que el desarrollo es correcto','Significa que x=2 no es un número válido','Significa que el producto es indeterminado','No significa nada, es normal'], ok:0,
+    exp:'Comprobando: izquierdo=(5)(−1)=−5, derecho=8−10−3=−5. ¡Coinciden! Cuando ambos lados dan el mismo resultado, es una buena señal de que el desarrollo del producto es correcto.' },
+
+  { niv:'N4', q:'¿Por qué la verificación por sustitución NO es una prueba matemática 100% segura?', expr:null,
+    ops:['Porque un solo valor puede coincidir por casualidad, aunque el desarrollo esté mal','Porque las sustituciones nunca funcionan','Porque solo sirve para productos notables','Porque los números negativos no se pueden sustituir'], ok:0,
+    exp:'La verificación por sustitución es una buena HERRAMIENTA DE COMPROBACIÓN, pero no es una demostración formal: en teoría podría coincidir por casualidad para un valor específico. Por eso se recomienda probar con 2 o más valores diferentes (evitando 0 y 1, que pueden ocultar errores).' },
+
+  { niv:'N4', q:'Para comprobar (x+4)(x−4)=x²−16, ¿qué valor de x es MEJOR EVITAR como única prueba?', expr:null,
+    ops:['x = 0, porque puede ocultar errores de coeficientes','x = 5, porque es un número primo','x = −3, porque es negativo','x = 10, porque es muy grande'], ok:0,
+    exp:'Sustituir x=0 puede ocultar errores: muchos términos se anulan y un desarrollo incorrecto podría "verse" correcto por casualidad. Es mejor usar valores como 2, 3 o −2 para una comprobación más confiable.' },
+];
+
+let mezcladas=[], actual=0, puntos=0, okCount=0, respondio=false;
+const OK_EMOTES =['😎','🤖','⚡','🎯','🏆','✨'];
+const MAL_EMOTES=['💥','😬','🔧','⚠️','🌀','😅'];
+
+function mezclar(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+function iniciarQuiz(){
+  mezcladas=mezclar(PREGUNTAS);
+  actual=0;puntos=0;okCount=0;respondio=false;
+  document.getElementById('pts-display').textContent='0';
+  document.getElementById('pantalla-inicio').style.display='none';
+  document.getElementById('pantalla-resultado').style.display='none';
+  document.getElementById('pantalla-quiz').style.display='block';
+  mostrarPregunta();
+}
+
+function mostrarPregunta(){
+  respondio=false;
+  const p=mezcladas[actual];
+  const niv=NIVELES[p.niv];
+  const total=mezcladas.length;
+
+  document.getElementById('hud-prog').textContent=`RONDA ${actual+1}/${total}`;
+  document.getElementById('barra').style.width=`${((actual)/total)*100+5}%`;
+  document.getElementById('mascota-hud').textContent='🤖';
+
+  const nb=document.getElementById('nivel-badge');
+  nb.textContent=niv.label;
+  nb.style.background=niv.bg;
+  nb.style.border=`2px solid ${niv.border}`;
+  nb.style.color=niv.color;
+
+  document.getElementById('qnum-badge').textContent=`#${actual+1}/${total}`;
+  document.getElementById('texto-pregunta').textContent=p.q;
+
+  const exprEl=document.getElementById('expr-arcade');
+  if(p.expr){exprEl.textContent=p.expr;exprEl.style.display='block';exprEl.style.borderColor=niv.border;exprEl.style.color=niv.color;}
+  else{exprEl.style.display='none';}
+
+  const fb=document.getElementById('feedback-arcade');
+  fb.className='feedback-arcade';
+  document.getElementById('btn-sig-arcade').style.display='none';
+
+  const wrap=document.getElementById('opciones-arcade');
+  wrap.innerHTML='';
+  const idxs=mezclar([0,1,2,3]);
+  const nuevaOk=idxs.indexOf(p.ok);
+  idxs.forEach((orig,i)=>{
+    const btn=document.createElement('button');
+    btn.className='op-btn';
+    btn.dataset.esOk=(i===nuevaOk)?'1':'0';
+    btn.innerHTML=`<span class="op-letra">${LETRAS[i]}</span>${p.ops[orig]}`;
+    btn.onclick=()=>elegir(btn,p);
+    wrap.appendChild(btn);
+  });
+}
+
+function elegir(btn,p){
+  if(respondio)return;
+  respondio=true;
+  document.querySelectorAll('.op-btn').forEach(b=>b.disabled=true);
+  const ok=btn.dataset.esOk==='1';
+  if(ok){
+    btn.classList.add('correcta');
+    puntos+=10; okCount++;
+    document.getElementById('pts-display').textContent=puntos;
+    document.getElementById('mascota-hud').textContent=OK_EMOTES[Math.floor(Math.random()*OK_EMOTES.length)];
+    mostrarPuntosAnim(btn);
+    mostrarFeedback(true,p);
+  } else {
+    btn.classList.add('incorrecta');
+    document.getElementById('mascota-hud').textContent=MAL_EMOTES[Math.floor(Math.random()*MAL_EMOTES.length)];
+    document.querySelectorAll('.op-btn').forEach(b=>{if(b.dataset.esOk==='1')b.classList.add('correcta');});
+    mostrarFeedback(false,p);
+  }
+  const btnSig=document.getElementById('btn-sig-arcade');
+  btnSig.style.display='block';
+  btnSig.textContent=(actual+1<mezcladas.length)?'SIGUIENTE ▶':'VER PUNTAJE ▶';
+}
+
+function mostrarPuntosAnim(btn){
+  const r=btn.getBoundingClientRect();
+  const el=document.createElement('div');
+  el.className='punto-fly-arcade';
+  el.textContent='+10';
+  el.style.left=(r.left+r.width/2-20)+'px';
+  el.style.top=(r.top+window.scrollY)+'px';
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),1200);
+}
+
+function mostrarFeedback(ok,p){
+  const fb=document.getElementById('feedback-arcade');
+  const icon=document.getElementById('fb-icon-arcade');
+  const titulo=document.getElementById('fb-titulo-arcade');
+  const cuerpo=document.getElementById('fb-cuerpo');
+  if(ok){
+    fb.className='feedback-arcade visible';
+    icon.textContent='✅';
+    titulo.textContent='¡ACIERTO! +10 PTS';
+  } else {
+    fb.className='feedback-arcade visible fb-mal';
+    icon.textContent='❌';
+    titulo.textContent='FALLO - APRENDE ESTO';
+  }
+  cuerpo.innerHTML=`<strong>📟 EXPLICACIÓN:</strong><br>${p.exp}`;
+}
+
+function siguientePregunta(){
+  actual++;
+  if(actual<mezcladas.length) mostrarPregunta();
+  else mostrarResultado();
+}
+
+function mostrarResultado(){
+  document.getElementById('pantalla-quiz').style.display='none';
+  document.getElementById('pantalla-resultado').style.display='block';
+  const total=mezcladas.length;
+  const mal=total-okCount;
+  const pct=Math.round((okCount/total)*100);
+  document.getElementById('sf-ok').textContent=okCount;
+  document.getElementById('sf-mal').textContent=mal;
+  document.getElementById('sf-pct').textContent=pct+'%';
+
+  let emoji,titulo,msg,estrellas;
+  if(pct>=90){emoji='🏆';titulo='GAME<br>CLEAR!';msg='¡Dominas la multiplicación de polinomios como un verdadero PRO! FOIL, distributiva y productos notables: ¡todo desbloqueado! 🎮✨';estrellas='⭐⭐⭐⭐⭐';confetti(90);}
+  else if(pct>=75){emoji='🤖';titulo='LEVEL UP!';msg='¡Muy buen desempeño! Tu circuito FOIL funciona genial. Repasa los productos notables para llegar al 100%. 💪';estrellas='⭐⭐⭐⭐';confetti(40);}
+  else if(pct>=55){emoji='⚡';titulo='SIGUE<br>JUGANDO';msg='¡Vas avanzando! Practica más la propiedad distributiva y el método FOIL paso a paso. 📚';estrellas='⭐⭐⭐';}
+  else if(pct>=35){emoji='🔧';titulo='RECARGAR<br>ENERGÍA';msg='No te rindas, jugador. Repasa cómo distribuir signos y cómo aplicar FOIL ordenadamente. ¡La práctica sube tu nivel! 🔥';estrellas='⭐⭐';}
+  else{emoji='🌀';titulo='GAME<br>OVER';msg='Este nivel necesita más entrenamiento. Repasa la propiedad distributiva, el método FOIL y los productos notables antes de tu próxima partida. 📖';estrellas='⭐';}
+
+  document.getElementById('res-emoji-arcade').innerHTML=emoji;
+  document.getElementById('res-titulo-arcade').innerHTML=titulo;
+  document.getElementById('res-msg-arcade').textContent=msg;
+  document.getElementById('res-estrellas-arcade').textContent=estrellas;
+
+  let p2=0;const target=puntos;const step=Math.max(1,Math.ceil(target/60));
+  const el=document.getElementById('res-score');
+  const iv=setInterval(()=>{p2=Math.min(p2+step,target);el.textContent=p2;if(p2>=target)clearInterval(iv);},20);
+}
+
+function confetti(n=70){
+  const cols=['#ff2e88','#00f0ff','#ffe600','#39ff14','#b026ff','#ff7a00'];
+  for(let i=0;i<n;i++){
+    setTimeout(()=>{
+      const el=document.createElement('div');
+      el.className='pixel-confetti';
+      el.style.left=Math.random()*100+'vw';
+      el.style.top='-20px';
+      el.style.background=cols[Math.floor(Math.random()*cols.length)];
+      el.style.animationDuration=(Math.random()*2+2.5)+'s';
+      el.style.animationDelay=(Math.random()*1.5)+'s';
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(),5500);
+    },i*25);
+  }
+}
+
+function reiniciar(){
+  document.getElementById('pantalla-resultado').style.display='none';
+  document.getElementById('pantalla-inicio').style.display='block';
+}
+</script>
+</body>
+</html>
